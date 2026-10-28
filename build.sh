@@ -33,7 +33,17 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 "${SWIFTC[@]}" -O -module-name TotalMixHotkey -o "$APP/Contents/MacOS/TotalMixHotkey" Sources/*.swift
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-codesign --force --sign "${SIGN_IDENTITY:--}" "$APP"
+# Ad-hoc signatures change on every build and silently void the Accessibility grant, so prefer
+# the local self-signed identity when present: the grant then survives rebuilds.
+LOCAL_IDENTITY="USB Instrument Monitor Dev"
+if [[ -z "${SIGN_IDENTITY:-}" ]] && security find-identity -v -p codesigning | grep -q "\"$LOCAL_IDENTITY\""; then
+  SIGN_IDENTITY="$LOCAL_IDENTITY"
+fi
+if ! codesign --force --sign "${SIGN_IDENTITY:--}" --identifier com.dor.totalmix-hotkey "$APP"; then
+  # A locked keychain (e.g. a non-interactive shell) refuses the identity's private key.
+  echo "warning: signing with '${SIGN_IDENTITY:-}' failed; ad-hoc signed, re-grant Accessibility" >&2
+  codesign --force --sign - --identifier com.dor.totalmix-hotkey "$APP"
+fi
 echo "built $APP"
 
 (( INSTALL )) || exit 0
