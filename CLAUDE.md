@@ -1,6 +1,6 @@
 # TotalMix Hotkey
 
-Swift background agent: Shift+T brings TotalMix FX forward unless the user is typing.
+Swift background agent: Shift + Space + T toggles TotalMix FX from any app.
 
 | Task | Command |
 |---|---|
@@ -9,5 +9,5 @@ Swift background agent: Shift+T brings TotalMix FX forward unless the user is ty
 | Agent log | `tail -n 20 /tmp/com.dor.totalmix-hotkey.log` |
 
 - Built with `swiftc` directly (SwiftPM is broken on this machine); warnings are errors.
-- `Sources/TypingGuard.swift` is the pure decision function; tests in `tests/` cover it.
+- `Sources/HotkeyChord.swift` is the pure chord state machine; tests in `tests/` cover it.
 - Never send input to TotalMix: routing and ARC USB assignments must stay untouched.

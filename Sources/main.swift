@@ -13,7 +13,7 @@ func armWhenTrusted() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: armWhenTrusted)
         return
     }
-    NSLog("TotalMixHotkey: Shift+T armed.")
+    NSLog("TotalMixHotkey: Shift+Space+T armed.")
 }
 
 let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String

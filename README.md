@@ -1,29 +1,31 @@
 # TotalMix Hotkey
 
-Background agent: **Shift + T** brings RME TotalMix FX to the front from any app (Ableton
-Live included), even when TotalMix is hidden or minimized. If it is not running, it is launched.
+Background agent: **Shift + Space + T** brings RME TotalMix FX to the front from any app
+(Ableton Live, text fields, browsers, everything), even when TotalMix is hidden or minimized.
+If it is not running, it is launched.
 
-Press **Shift + T again** while TotalMix is in front to hide it. It keeps running, so the ARC
-USB stays live.
+Hold **Shift**, hold **Space**, press **T**. Press **T** again (or the whole chord again) while
+TotalMix is in front to hide it. It keeps running, so the ARC USB stays live.
 
 It only changes window visibility and focus. It never sends keys, MIDI or OSC to TotalMix, so
 routing, snapshots and ARC USB assignments are untouched.
 
-## When Shift + T does NOT trigger (types a normal capital T)
+## How Shift + Space stays usable
 
-| Situation | Why |
+While Shift is held, a Space press is held back until it is clear whether T follows. If you
+release Space or press any other key instead, the held Space is replayed first, so Shift+Space
+still types a space, or does its usual job (e.g. continue playback in Ableton Live). The only
+difference is that a lone Shift+Space now acts on release instead of on press.
+
+| Not the hotkey | Result |
 |---|---|
-| Focus is a text field, text area, search or combo box, or any element with an editable text selection | typing |
-| Another key was pressed less than 0.6 s before | mid-sentence capital T |
-| Command, Control, Option, Fn or Caps Lock is also held | other apps' shortcuts stay intact |
-| TotalMix is in front and you are typing in it (text field or within 0.6 s) | lets you type names inside TotalMix |
-| Secure input is on (password fields) | macOS hides keys from all event taps |
+| Shift + T without Space | normal capital T |
+| Space then lowercase t | normal typing |
+| Command, Control, Option, Fn or Caps Lock also held | other apps' shortcuts stay intact |
+| Secure input on (password fields) | macOS hides keys from all event taps |
 
-The T key is matched by physical key code (17), so it works with the Hebrew layout too.
-Tunables (typing window, roles, TotalMix path) live in `Sources/Config.swift`.
-
-Known edge: an app that draws its own text box without exposing it to Accessibility, where
-you pause for more than 0.6 s before typing a capital T, will get TotalMix instead.
+Keys are matched by physical key code (T = 17, Space = 49), so it works with the Hebrew layout
+too. Key codes and the TotalMix path live in `Sources/Config.swift`.
 
 ## Build / install
 

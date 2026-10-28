@@ -23,8 +23,8 @@ fi
 SWIFTC=(swiftc -swift-version 5 -warnings-as-errors -sdk "$SDK" -target arm64-apple-macos14.0)
 mkdir -p build
 
-"${SWIFTC[@]}" -parse-as-library -o build/tests Sources/Config.swift Sources/TypingGuard.swift \
-  tests/TypingGuardTests.swift
+"${SWIFTC[@]}" -parse-as-library -o build/tests Sources/Config.swift Sources/HotkeyChord.swift \
+  tests/HotkeyChordTests.swift
 build/tests | grep -v '^PASS' || true
 build/tests > /dev/null
 

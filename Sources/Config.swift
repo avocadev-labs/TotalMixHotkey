@@ -12,16 +12,10 @@ enum Config {
     /// shortcut also works while the Hebrew input source is selected.
     static let triggerKeyCode: Int64 = 17
 
-    /// A Shift+T within this many seconds of another keystroke counts as typing, not a hotkey.
-    /// Typing a capital T mid-sentence ("Hello. The") always follows a recent keystroke.
-    static let typingWindow: TimeInterval = 0.6
+    /// Physical key code of the Space bar (kVK_Space), held together with Shift before T.
+    static let chordKeyCode: Int64 = 49
 
-    /// Upper bound for Accessibility queries made inside the event tap, so a hung app can
-    /// never stall keyboard input system-wide.
+    /// Upper bound for Accessibility calls on TotalMix's windows, so a hung TotalMix can never
+    /// stall the agent.
     static let accessibilityTimeout: Float = 0.15
-
-    /// Accessibility roles that accept text input. Shift+T always types into these.
-    static let textInputRoles: Set<String> = [
-        "AXTextField", "AXTextArea", "AXComboBox", "AXSearchField", "AXSecureTextField",
-    ]
 }
