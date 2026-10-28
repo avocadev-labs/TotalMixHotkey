@@ -37,8 +37,13 @@ enum TypingGuardTests {
             decide(context(textInput: true), previousTriggered: false), .passThrough)
         expect("capital T mid-typing burst types",
             decide(context(gap: 0.2), previousTriggered: false), .passThrough)
-        expect("Shift+T inside TotalMix types",
-            decide(context(totalMixFront: true), previousTriggered: false), .passThrough)
+        expect("second Shift+T hides TotalMix",
+            decide(context(totalMixFront: true), previousTriggered: false), .hide)
+        expect("capital T in a TotalMix name field types",
+            decide(context(textInput: true, totalMixFront: true), previousTriggered: false),
+            .passThrough)
+        expect("capital T while typing in TotalMix types",
+            decide(context(gap: 0.2, totalMixFront: true), previousTriggered: false), .passThrough)
         expect("held hotkey repeat swallowed",
             decide(context(isAutorepeat: true), previousTriggered: true), .swallow)
         expect("held typed T keeps repeating",

@@ -19,6 +19,8 @@ enum KeyDecision: Equatable {
     case passThrough
     /// Swallow the keystroke and bring TotalMix forward.
     case trigger
+    /// Swallow the keystroke and hide TotalMix (second press while it is in front).
+    case hide
     /// Swallow an autorepeat of a keystroke that already triggered.
     case swallow
 }
@@ -34,11 +36,11 @@ func decide(_ context: KeyContext, previousTriggered: Bool) -> KeyDecision {
     if context.isAutorepeat {
         return previousTriggered ? .swallow : .passThrough
     }
-    if context.totalMixIsFrontmost || context.focusIsTextInput {
+    if context.focusIsTextInput {
         return .passThrough
     }
     if let gap = context.secondsSincePreviousKey, gap < Config.typingWindow {
         return .passThrough
     }
-    return .trigger
+    return context.totalMixIsFrontmost ? .hide : .trigger
 }

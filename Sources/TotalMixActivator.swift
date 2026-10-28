@@ -26,6 +26,12 @@ enum TotalMixActivator {
         }
     }
 
+    /// Hides TotalMix, returning focus to the previous app. TotalMix keeps running so the ARC
+    /// USB stays live.
+    static func hide() {
+        runningInstance()?.hide()
+    }
+
     private static func runningInstance() -> NSRunningApplication? {
         NSRunningApplication.runningApplications(withBundleIdentifier: Config.totalMixBundleID).first
     }

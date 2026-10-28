@@ -82,7 +82,7 @@ final class HotkeyTap {
 
         let decision = decide(context, previousTriggered: lastTriggerConsumed)
         if keyCode == Config.triggerKeyCode && !isAutorepeat {
-            lastTriggerConsumed = decision == .trigger
+            lastTriggerConsumed = decision == .trigger || decision == .hide
         }
         switch decision {
         case .passThrough:
@@ -90,10 +90,16 @@ final class HotkeyTap {
         case .swallow:
             return nil
         case .trigger:
-            swallowNextTriggerKeyUp = true
-            // Return from the tap at once; activation runs on the next run-loop turn.
-            DispatchQueue.main.async { TotalMixActivator.bringToFront() }
-            return nil
+            return consume { TotalMixActivator.bringToFront() }
+        case .hide:
+            return consume { TotalMixActivator.hide() }
         }
+    }
+
+    /// Swallows the hotkey and runs its action after the tap returns, so input never stalls.
+    private func consume(_ action: @escaping () -> Void) -> Unmanaged<CGEvent>? {
+        swallowNextTriggerKeyUp = true
+        DispatchQueue.main.async(execute: action)
+        return nil
     }
 }
