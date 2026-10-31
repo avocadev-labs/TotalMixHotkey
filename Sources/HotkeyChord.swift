@@ -13,22 +13,26 @@ enum ChordAction: Equatable {
     case passThrough
     /// Drop the event.
     case swallow
-    /// Post the held-back Space key-down first, then let this event through, so a Shift+Space
-    /// that did not become the hotkey still reaches the app, in order.
-    case replaySpaceThenPass
-    /// Drop the event and show TotalMix (or hide it when it is already in front).
-    case toggleTotalMix
+    /// Post the held-back hold-key key-down first, then let this event through, so a hold key
+    /// that did not become a hotkey still reaches the app, in order.
+    case replayHeldThenPass
+    /// Drop the event and show the key's target (or hide it when it is already in front).
+    case toggle(keyCode: Int64)
 }
 
-/// Recognises Shift + Space + T: Shift held, Space held, then T. A Shift+Space key-down is held
-/// back until it is clear whether T follows; anything else releases it unchanged.
+/// Recognises one `ChordLayer`: the hold key (e.g. Shift+Space or Tab) held, then a target key.
+/// The hold key-down is held back until it is clear whether a target key follows; anything else
+/// releases it unchanged.
 struct HotkeyChord {
+    let layer: ChordLayer
+
     enum Phase: Equatable {
         case idle
-        /// Shift+Space went down and was held back.
-        case spaceHeld
-        /// The hotkey fired; the listed keys are still down and their repeats/releases are eaten.
-        case fired(triggerDown: Bool, spaceDown: Bool)
+        /// The hold key went down and was held back.
+        case keyHeld
+        /// The hotkey fired; the trigger key (nil once released) and the hold key may still be down,
+        /// and their repeats/releases are eaten.
+        case fired(triggerKey: Int64?, holdDown: Bool)
     }
 
     private(set) var phase: Phase = .idle
@@ -39,9 +43,9 @@ struct HotkeyChord {
     mutating func handle(_ event: KeyEvent) -> ChordAction {
         switch phase {
         case .idle: return handleIdle(event)
-        case .spaceHeld: return handleSpaceHeld(event)
-        case let .fired(triggerDown, spaceDown):
-            return handleFired(event, triggerDown: triggerDown, spaceDown: spaceDown)
+        case .keyHeld: return handleKeyHeld(event)
+        case let .fired(triggerKey, holdDown):
+            return handleFired(event, triggerKey: triggerKey, holdDown: holdDown)
         }
     }
 
@@ -51,61 +55,79 @@ struct HotkeyChord {
     }
 
     private mutating func handleIdle(_ event: KeyEvent) -> ChordAction {
-        guard Self.isFreshShiftPress(event, of: Config.chordKeyCode) else { return .passThrough }
-        phase = .spaceHeld
+        guard isFreshPress(event, of: layer.holdKey) else { return .passThrough }
+        phase = .keyHeld
         return .swallow
     }
 
-    private mutating func handleSpaceHeld(_ event: KeyEvent) -> ChordAction {
+    private mutating func handleKeyHeld(_ event: KeyEvent) -> ChordAction {
         if case let .down(keyCode, _, _, isAutorepeat) = event,
-            keyCode == Config.chordKeyCode, isAutorepeat
+            keyCode == layer.holdKey, isAutorepeat
         {
             return .swallow
         }
-        if Self.isFreshShiftPress(event, of: Config.triggerKeyCode) {
-            phase = .fired(triggerDown: true, spaceDown: true)
-            return .toggleTotalMix
+        if let key = freshTrigger(event) {
+            phase = .fired(triggerKey: key, holdDown: true)
+            return .toggle(keyCode: key)
         }
-        if case let .up(keyCode) = event, keyCode != Config.chordKeyCode {
+        if case let .up(keyCode) = event, keyCode != layer.holdKey {
             return .passThrough
         }
         phase = .idle
-        return .replaySpaceThenPass
+        return .replayHeldThenPass
     }
 
-    private mutating func handleFired(_ event: KeyEvent, triggerDown: Bool, spaceDown: Bool)
+    private mutating func handleFired(_ event: KeyEvent, triggerKey: Int64?, holdDown: Bool)
         -> ChordAction
     {
         switch event {
         case let .down(keyCode, _, _, isAutorepeat) where isAutorepeat:
-            let held =
-                (keyCode == Config.triggerKeyCode && triggerDown)
-                || (keyCode == Config.chordKeyCode && spaceDown)
+            let held = keyCode == triggerKey || (keyCode == layer.holdKey && holdDown)
             return held ? .swallow : .passThrough
-        case .down where spaceDown && Self.isFreshShiftPress(event, of: Config.triggerKeyCode):
-            phase = .fired(triggerDown: true, spaceDown: true)
-            return .toggleTotalMix
-        case let .down(keyCode, _, _, _) where keyCode == Config.chordKeyCode:
-            phase = .idle
-            return handleIdle(event)
+        case .down where holdDown:
+            guard let key = freshTrigger(event) else {
+                return isChordKey(event) ? restart(event) : .passThrough
+            }
+            phase = .fired(triggerKey: key, holdDown: true)
+            return .toggle(keyCode: key)
+        case .down where isChordKey(event):
+            return restart(event)
         case .down:
             return .passThrough
         case let .up(keyCode):
-            let releasesTrigger = keyCode == Config.triggerKeyCode && triggerDown
-            let releasesSpace = keyCode == Config.chordKeyCode && spaceDown
-            guard releasesTrigger || releasesSpace else { return .passThrough }
-            let stillTrigger = triggerDown && !releasesTrigger
-            let stillSpace = spaceDown && !releasesSpace
-            phase = stillTrigger || stillSpace
-                ? .fired(triggerDown: stillTrigger, spaceDown: stillSpace) : .idle
+            let releasesTrigger = keyCode == triggerKey
+            let releasesHold = keyCode == layer.holdKey && holdDown
+            guard releasesTrigger || releasesHold else { return .passThrough }
+            let stillTrigger = releasesTrigger ? nil : triggerKey
+            let stillHold = holdDown && !releasesHold
+            phase = stillTrigger != nil || stillHold
+                ? .fired(triggerKey: stillTrigger, holdDown: stillHold) : .idle
             return .swallow
         }
     }
 
-    private static func isFreshShiftPress(_ event: KeyEvent, of key: Int64) -> Bool {
+    private mutating func restart(_ event: KeyEvent) -> ChordAction {
+        phase = .idle
+        return handleIdle(event)
+    }
+
+    private func isChordKey(_ event: KeyEvent) -> Bool {
+        if case let .down(keyCode, _, _, _) = event { return keyCode == layer.holdKey }
+        return false
+    }
+
+    /// - Returns: the key code when the event is a fresh press of a target key with the layer's Shift state.
+    private func freshTrigger(_ event: KeyEvent) -> Int64? {
+        guard case let .down(keyCode, _, _, _) = event, layer.targets[keyCode] != nil,
+            isFreshPress(event, of: keyCode)
+        else { return nil }
+        return keyCode
+    }
+
+    private func isFreshPress(_ event: KeyEvent, of key: Int64) -> Bool {
         guard case let .down(keyCode, shift, otherModifiers, isAutorepeat) = event else {
             return false
         }
-        return keyCode == key && shift && !otherModifiers && !isAutorepeat
+        return keyCode == key && shift == layer.shift && !otherModifiers && !isAutorepeat
     }
 }

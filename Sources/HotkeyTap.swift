@@ -1,17 +1,17 @@
 import AppKit
 import CoreGraphics
 
-/// Session-wide keyboard event tap that turns Shift + Space + T into "show or hide TotalMix"
-/// in every app, and lets every other keystroke through unchanged and in order.
+/// Session-wide keyboard event tap that turns each `Config.layers` chord (Shift + Space + T,
+/// Tab + R, ...) into "show or hide that key's target" in every app, and lets every other keystroke through unchanged and in order.
 final class HotkeyTap {
     private static let otherModifiers: CGEventFlags = [
         .maskCommand, .maskControl, .maskAlternate, .maskSecondaryFn, .maskAlphaShift,
     ]
 
     private var tap: CFMachPort?
-    private var chord = HotkeyChord()
-    /// The Shift+Space key-down being held back, replayed if the chord does not complete.
-    private var heldSpace: CGEvent?
+    private var chords = Config.layers.map { HotkeyChord(layer: $0) }
+    /// Per layer, the hold key-down being held back, replayed if the chord does not complete.
+    private var heldKeys = [CGEvent?](repeating: nil, count: Config.layers.count)
 
     /// Installs the tap on the current run loop.
     /// - Returns: false when macOS refuses the tap (Accessibility permission missing).
@@ -40,31 +40,43 @@ final class HotkeyTap {
         guard let keyEvent = Self.keyEvent(type: type, event: event) else {
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                 // Key-ups may have been lost while disabled; never stay stuck mid-chord.
-                chord.reset()
-                heldSpace = nil
+                for index in chords.indices { chords[index].reset() }
+                heldKeys = heldKeys.map { _ in nil }
                 if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             }
             return Unmanaged.passUnretained(event)
         }
-        let wasIdle = chord.phase == .idle
-        switch chord.handle(keyEvent) {
+        // A layer mid-chord sees the event first; the first layer that acts on it wins.
+        let order = chords.indices.sorted { chords[$0].phase != .idle && chords[$1].phase == .idle }
+        for index in order {
+            if let result = handle(keyEvent, event, layer: index, proxy: proxy) { return result }
+        }
+        return Unmanaged.passUnretained(event)
+    }
+
+    /// Feeds one event to one layer.
+    /// - Returns: nil when the layer lets the event pass untouched, else the tap's result.
+    private func handle(
+        _ keyEvent: KeyEvent, _ event: CGEvent, layer index: Int, proxy: CGEventTapProxy
+    ) -> Unmanaged<CGEvent>?? {
+        let wasIdle = chords[index].phase == .idle
+        switch chords[index].handle(keyEvent) {
         case .passThrough:
-            return Unmanaged.passUnretained(event)
+            return nil
         case .swallow:
-            if wasIdle, chord.phase == .spaceHeld { heldSpace = event.copy() }
-            return nil
-        case .replaySpaceThenPass:
+            if wasIdle, chords[index].phase == .keyHeld { heldKeys[index] = event.copy() }
+            return .some(nil)
+        case .replayHeldThenPass:
             // tapPostEvent enters the stream right after this tap, ahead of the returned event.
-            if let space = heldSpace { space.tapPostEvent(proxy) }
-            heldSpace = nil
+            heldKeys[index]?.tapPostEvent(proxy)
+            heldKeys[index] = nil
             return Unmanaged.passUnretained(event)
-        case .toggleTotalMix:
-            heldSpace = nil
-            let isFront = TotalMixActivator.isFrontmost()
-            DispatchQueue.main.async {
-                isFront ? TotalMixActivator.hide() : TotalMixActivator.bringToFront()
+        case let .toggle(keyCode):
+            heldKeys[index] = nil
+            if let target = chords[index].layer.targets[keyCode] {
+                DispatchQueue.main.async { AppActivator.toggle(target) }
             }
-            return nil
+            return .some(nil)
         }
     }
 

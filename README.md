@@ -1,14 +1,25 @@
 # TotalMix Hotkey
 
-Background agent: **Shift + Space + T** brings RME TotalMix FX to the front from any app
-(Ableton Live, text fields, browsers, everything), even when TotalMix is hidden or minimized.
-If it is not running, it is launched.
+Background agent with two chord layers that work from any app (Ableton Live, text fields,
+browsers, everything):
 
-Hold **Shift**, hold **Space**, press **T**. Press **T** again (or the whole chord again) while
-TotalMix is in front to hide it. It keeps running, so the ARC USB stays live.
+| Chord | Shows / hides |
+|---|---|
+| **Shift + Space + T** or **Tab + T** | RME TotalMix FX |
+| **Tab + R** | Rytm panel in Elektron.app's menu bar |
+| **Tab + O** | Octatrack panel in Elektron.app's menu bar |
+| **Tab + D** | Deluge panel in DLG.app's menu bar |
+| **Tab + A** | Avocado.wav |
+| **Tab + E** | EVIL PET Studio |
 
-It only changes window visibility and focus. It never sends keys, MIDI or OSC to TotalMix, so
-routing, snapshots and ARC USB assignments are untouched.
+Hold the first key(s), press the letter. Press the letter again while its target is in front to
+hide it (TotalMix keeps running, so the ARC USB stays live). Apps that are not running are
+launched. Menu-bar panels are toggled via the distributed notification
+`local.monitor.togglePanel` (object = `rytm` / `octa` / `deluge`); a stopped monitor app is
+launched with `--show-<machine>`.
+
+It only changes window visibility and focus. It never sends keys, MIDI or OSC to the targets, so
+e.g. TotalMix routing, snapshots and ARC USB assignments are untouched.
 
 ## How Shift + Space stays usable
 
@@ -17,6 +28,10 @@ release Space or press any other key instead, the held Space is replayed first, 
 still types a space, or does its usual job (e.g. continue playback in Ableton Live). The only
 difference is that a lone Shift+Space now acts on release instead of on press.
 
+Tab works the same way: a Tab press is held back until it is clear whether a target letter
+follows, so a lone Tab still works, on release. Holding Tab no longer auto-repeats, and Shift+Tab
+is untouched.
+
 | Not the hotkey | Result |
 |---|---|
 | Shift + T without Space | normal capital T |
@@ -24,8 +39,8 @@ difference is that a lone Shift+Space now acts on release instead of on press.
 | Command, Control, Option, Fn or Caps Lock also held | other apps' shortcuts stay intact |
 | Secure input on (password fields) | macOS hides keys from all event taps |
 
-Keys are matched by physical key code (T = 17, Space = 49), so it works with the Hebrew layout
-too. Key codes and the TotalMix path live in `Sources/Config.swift`.
+Keys are matched by physical key code (T = 17, Space = 49, Tab = 48), so it works with the
+Hebrew layout too. Layers, key codes and target paths live in `Sources/Config.swift`.
 
 ## Build / install
 
