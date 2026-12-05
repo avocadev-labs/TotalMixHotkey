@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dorefraim-dev/AvocadoSync/main/docs/avocado.schema.json",
+  "id": "totalmix-hotkey",
+  "name": "TotalMix Hotkey",
+  "type": "application",
+  "summary": "Background hotkey that toggles TotalMix.",
+  "bundleIdentifier": "com.dor.totalmix-hotkey",
+  "repository": "dorefraim-dev/TotalMixHotkey",
+  "platforms": ["macOS"],
+  "minimumMacOS": "14.0",
+  "architectures": ["arm64"],
+  "tags": ["UTILITIES"],
+  "components": [
+    { "kind": "app", "path": "TotalMix Hotkey.app", "destination": "~/Applications" }
+  ],
+  "build": { "command": "./build.sh", "products": ["build/TotalMix Hotkey.app"] }
+}
