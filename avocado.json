@@ -5,7 +5,7 @@
   "type": "application",
   "summary": "Background hotkey that toggles TotalMix.",
   "bundleIdentifier": "com.dor.totalmix-hotkey",
-  "repository": "dorefraim-dev/TotalMixHotkey",
+  "repository": "avocadev-labs/TotalMixHotkey",
   "platforms": ["macOS"],
   "minimumMacOS": "14.0",
   "architectures": ["arm64"],
